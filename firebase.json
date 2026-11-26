@@ -15,9 +15,26 @@
             "value": "max-age=0, no-cache"
           }
         ]
+      },
+      {
+        "source": "/j/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "max-age=300"
+          }
+        ]
       }
     ],
     "rewrites": [
+      {
+        "source": "/j",
+        "destination": "/j/index.html"
+      },
+      {
+        "source": "/j/**",
+        "destination": "/j/index.html"
+      },
       {
         "source": "**",
         "destination": "/index.html"
