@@ -176,18 +176,46 @@
       .then(loadRoom);
   }
 
-  function loadRoom() {
+  function isNotFound(e) {
+    var s = String(e && (e.code || '')) + ' ' + String(e && e.message);
+    return s.indexOf('not-found') >= 0 || s.indexOf('not found') >= 0 || s.indexOf('Room not found') >= 0;
+  }
+  function errText(e) {
+    if (!e) return 'unknown';
+    var c = e.code ? String(e.code).replace(/^functions\//, '') : (e.name || 'Error');
+    return c + (e.message && e.message !== c ? ': ' + String(e.message).slice(0, 120) : '');
+  }
+
+  // Look the room up, quietly retrying twice on anything but "not found"
+  // (a cold function, a flaky first request through the domain proxy, …).
+  function loadRoom(attempt) {
+    attempt = attempt || 0;
     call('lr_join', { code: code }).then(function (r) {
       room = r;
-      if (room.status === 'live' && room.sessionId) pickLanguage();
-      else waiting();
+      // Rendering errors are reported separately from network errors.
+      try {
+        if (room.status === 'live' && room.sessionId) pickLanguage();
+        else waiting();
+      } catch (e) {
+        if (window.console) console.error('[LiveRoom] render', e);
+        showError(e);
+      }
     }).catch(function (e) {
-      var nf = String(e && (e.code || e.message)).indexOf('not-found') >= 0 || String(e && e.message).indexOf('not found') >= 0;
-      screen([el('div', { class: 'center' }, [
-        el('h1', { text: nf ? 'Room not found' : 'Something went wrong' }),
-        el('p', { class: 'fine', text: nf ? 'Check the code and try again.' : 'Please reload the page.' }),
-        el('button', { class: 'link', text: 'Enter a code', onclick: function () { code = ''; askCode(); } })])]);
+      if (window.console) console.warn('[LiveRoom] lr_join attempt', attempt + 1, e);
+      if (isNotFound(e)) return showError(e, true);
+      if (attempt < 2) return setTimeout(function () { loadRoom(attempt + 1); }, 1000 * (attempt + 1));
+      showError(e);
     });
+  }
+
+  function showError(e, notFound) {
+    screen([el('div', { class: 'center' }, [
+      el('h1', { text: notFound ? 'Room not found' : 'Something went wrong' }),
+      el('p', { class: 'fine', text: notFound ? 'Check the code and try again.' : 'Please check your connection and try again.' }),
+      notFound ? null : el('button', { class: 'btn', style: 'max-width:240px', text: 'Try again', onclick: function () {
+        screen([spinner()]); loadRoom(0); } }),
+      el('button', { class: 'link', text: 'Enter a code', onclick: function () { code = ''; askCode(); } }),
+      notFound ? null : el('p', { class: 'fine', style: 'opacity:.7', text: 'Error: ' + errText(e) })])]);
   }
 
   function askCode() {
