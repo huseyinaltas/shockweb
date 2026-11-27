@@ -278,7 +278,7 @@
     }
     var readBtn = el('button', { class: 'mode', type: 'button', 'aria-pressed': String(!listen), text: 'Read captions',
       onclick: function () { setListen(false); } });
-    var hearBtn = el('button', { class: 'mode', type: 'button', 'aria-pressed': String(listen), text: 'Listen (earbuds)',
+    var hearBtn = el('button', { class: 'mode', type: 'button', 'aria-pressed': String(listen), text: 'Hear voice translation',
       onclick: function () { setListen(true); } });
     earTip.classList.toggle('hidden', !listen);
     var modes = audioAllowed
@@ -331,7 +331,7 @@
       [el('p', { class: 'wait', text: 'Listening… captions appear when the speaker talks.' })]);
     var size = el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Text size', text: 'Aa', onclick: function () {
       fs = fs >= 30 ? 18 : fs + 4; lines.style.setProperty('--fs', fs + 'px'); } });
-    var ear = el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Listen with earbuds', 'aria-pressed': String(listen),
+    var ear = el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Hear voice translation', 'aria-pressed': String(listen),
       onclick: function () { listen = !listen; ear.setAttribute('aria-pressed', String(listen)); if (!listen && 'speechSynthesis' in window) speechSynthesis.cancel(); else unlockSpeech(); } },
       [svgEar()]);
     var statusEl = el('span', { class: 'status' }, [el('span', { class: 'dot', style: 'background:#FB7185' }), 'Live · ' + cap(native(lang))]);
