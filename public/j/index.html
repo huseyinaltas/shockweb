@@ -265,11 +265,25 @@
     }
     renderList('');
 
+    // The host decides whether listening is allowed (browsers can't detect
+    // earbuds). Captions-only rooms show no listen option at all.
+    var audioAllowed = room.audio !== false && 'speechSynthesis' in window;
+    if (!audioAllowed) listen = false;
+    var earTip = el('p', { class: 'fine', style: 'text-align:start; margin-top:8px', text: 'Please use earbuds so you don’t disturb others.' });
+    function setListen(on) {
+      listen = on;
+      readBtn.setAttribute('aria-pressed', String(!on));
+      hearBtn.setAttribute('aria-pressed', String(on));
+      earTip.classList.toggle('hidden', !on);
+    }
     var readBtn = el('button', { class: 'mode', type: 'button', 'aria-pressed': String(!listen), text: 'Read captions',
-      onclick: function () { listen = false; readBtn.setAttribute('aria-pressed', 'true'); hearBtn.setAttribute('aria-pressed', 'false'); } });
+      onclick: function () { setListen(false); } });
     var hearBtn = el('button', { class: 'mode', type: 'button', 'aria-pressed': String(listen), text: 'Listen (earbuds)',
-      onclick: function () { listen = true; readBtn.setAttribute('aria-pressed', 'false'); hearBtn.setAttribute('aria-pressed', 'true'); } });
-    if (!('speechSynthesis' in window)) hearBtn.disabled = true;
+      onclick: function () { setListen(true); } });
+    earTip.classList.toggle('hidden', !listen);
+    var modes = audioAllowed
+      ? el('div', {}, [el('p', { class: 'legend', text: 'How do you want to follow?' }), el('div', { class: 'modes' }, [readBtn, hearBtn]), earTip])
+      : null;
 
     var join = el('button', { class: 'btn', type: 'button', text: 'Join', onclick: function () {
       join.disabled = true;
@@ -285,7 +299,7 @@
       el('div', {}, [el('h1', { text: room.name }),
         el('div', { class: 'status live', style: 'margin-top:6px' }, [el('span', { class: 'dot' }), 'Live now · speaker in ' + cap(native(room.srcLang))])]),
       el('div', {}, [el('p', { class: 'legend', text: 'Choose your language' }), search, list, more]),
-      el('div', {}, [el('p', { class: 'legend', text: 'How do you want to follow?' }), el('div', { class: 'modes' }, [readBtn, hearBtn])]),
+      modes,
       el('div', { style: 'margin-top:auto; display:flex; flex-direction:column; gap:10px' }, [join,
         el('p', { class: 'fine', text: 'No app or sign-up needed. Translated live by AI, so small mistakes can happen.' })])
     ]);
@@ -323,7 +337,7 @@
     var statusEl = el('span', { class: 'status' }, [el('span', { class: 'dot', style: 'background:#FB7185' }), 'Live · ' + cap(native(lang))]);
     app.className = 'cap-wrap';
     app.replaceChildren(
-      el('div', { class: 'cap-top' }, [el('div', {}, [el('strong', { text: room.name }), statusEl]), el('div', { style: 'display:flex;gap:8px' }, [size, ear])]),
+      el('div', { class: 'cap-top' }, [el('div', {}, [el('strong', { text: room.name }), statusEl]), el('div', { style: 'display:flex;gap:8px' }, [size, room.audio !== false && 'speechSynthesis' in window ? ear : null])]),
       lines,
       el('div', { class: 'cap-foot' }, [el('span', { text: 'Translated live by Shock' }),
         el('button', { class: 'link', type: 'button', text: 'Change language', onclick: function () { stopFollowing(); pickLanguage(); } })])
