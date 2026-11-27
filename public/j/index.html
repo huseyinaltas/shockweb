@@ -212,7 +212,9 @@
     return fns.httpsCallable(name)(data).then(function (r) { return r.data; });
   }
 
-  var room = null;        // { name, srcLang, langs, status, sessionId }
+  var room = null;        // { name, srcLang, srcLangs, langs, status, sessionId }
+  // Every language the speaker uses (main first); older rooms only have srcLang.
+  function speakerLangs() { return room && room.srcLangs && room.srcLangs.length ? room.srcLangs : [room.srcLang]; }
   var lang = null;        // chosen language code
   var listen = false;     // speak captions aloud
   var unsubs = [];
@@ -382,7 +384,7 @@
 
     screen([
       el('div', {}, [el('h1', { text: room.name }),
-        el('div', { class: 'status live', style: 'margin-top:6px' }, [el('span', { class: 'dot' }), T('w_liveNowSpeaker', { lang: cap(native(room.srcLang)) })])]),
+        el('div', { class: 'status live', style: 'margin-top:6px' }, [el('span', { class: 'dot' }), T('w_liveNowSpeaker', { lang: speakerLangs().map(function (c) { return cap(native(c)); }).join(', ') })])]),
       el('div', {}, [el('p', { class: 'legend', text: T('w_chooseLang') }), search, list, more]),
       modes,
       el('div', { style: 'margin-top:auto; display:flex; flex-direction:column; gap:10px' }, [join,
