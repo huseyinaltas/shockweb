@@ -491,10 +491,11 @@
 
   // ── Demo mode (?demo=1): the full flow with fake captions, no backend ──
   function demo() {
-    room = { name: 'Sunday Service (demo)', srcLang: 'en', langs: [], status: 'live', sessionId: 'demo' };
+    room = { name: 'City Tour (demo)', srcLang: 'en', langs: [], status: 'live', sessionId: 'demo' };
     var lines = {
-      es: ['Bienvenidos a todos, especialmente a quienes nos visitan por primera vez.', 'Hoy hablamos de amar al prójimo.', 'Amar al prójimo no significa solo al vecino que se parece a ti, habla como tú o reza como tú.'],
-      en: ['Welcome, everyone, especially those visiting for the first time.', 'Today we talk about loving our neighbor.', 'Loving your neighbor does not mean only the neighbor who looks like you, speaks like you, or prays like you.']
+      es: ['Bienvenidos a todos, sobre todo a quienes nos visitan por primera vez.', 'Estamos frente al edificio más antiguo de la ciudad.', 'Fue construido hace casi cuatrocientos años y hoy es un museo abierto a todos.'],
+      tr: ['Herkese hoş geldiniz, özellikle bizi ilk kez ziyaret edenlere.', 'Şu anda şehrin en eski binasının önündeyiz.', 'Yaklaşık dört yüz yıl önce inşa edildi ve bugün herkese açık bir müze.'],
+      en: ['Welcome, everyone, especially those visiting for the first time.', 'We are standing in front of the oldest building in the city.', 'It was built almost four hundred years ago and today it is a museum open to everyone.']
     };
     call = function (name, data) {
       if (name === 'lr_join') return Promise.resolve(room);
