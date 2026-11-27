@@ -144,14 +144,27 @@
   }
   function brandName() { return 'Shock ' + T('lrTitle'); }
 
-  // Where "Get the app" goes: the store for this device, else the website.
-  function appLink() {
+  // Where "Get the app" goes, as link attributes:
+  //  • iPhone/iPad: itms-apps:// opens the App Store app directly, in the same
+  //    tab, from Safari AND Chrome. (Chrome on iOS doesn't hand an
+  //    apps.apple.com link opened in a NEW tab to the App Store — the user
+  //    just landed back on this page.) The listener page stays open behind.
+  //  • Android: the Play link; Chrome hands it to the Play Store app.
+  //  • Anything else: the website, in a new tab.
+  function appLinkAttrs() {
     var ua = navigator.userAgent || '';
-    if (/android/i.test(ua)) return 'https://play.google.com/store/apps/details?id=com.pineconesoftware.shock';
     if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-      return 'https://apps.apple.com/app/id6499239870';
+      return { href: 'itms-apps://apps.apple.com/app/id6499239870' };
     }
-    return 'https://shockdictionary.com';
+    if (/android/i.test(ua)) {
+      return { href: 'https://play.google.com/store/apps/details?id=com.pineconesoftware.shock', target: '_blank', rel: 'noopener' };
+    }
+    return { href: 'https://shockdictionary.com', target: '_blank', rel: 'noopener' };
+  }
+  function appLinkEl(extra) {
+    var a = appLinkAttrs();
+    Object.keys(extra || {}).forEach(function (k) { a[k] = extra[k]; });
+    return el('a', a);
   }
 
   // ── Small DOM helpers ──
@@ -411,7 +424,7 @@
     app.replaceChildren(
       el('div', { class: 'cap-top' }, [el('div', {}, [el('strong', { text: room.name }), statusEl]), el('div', { style: 'display:flex;gap:8px' }, [size, room.audio !== false && 'speechSynthesis' in window ? ear : null])]),
       lines,
-      el('div', { class: 'cap-foot' }, [el('a', { href: appLink(), target: '_blank', rel: 'noopener', text: T('w_translatedBy') }),
+      el('div', { class: 'cap-foot' }, [appLinkEl({ text: T('w_translatedBy') }),
         el('button', { class: 'link', type: 'button', text: T('w_changeLang'), onclick: function () { stopFollowing(); pickLanguage(); } })])
     );
     keepAwake();
@@ -453,7 +466,7 @@
     stopFollowing();
     screen([el('div', { class: 'center' }, [el('h1', { text: T('w_endedTitle') }),
       el('p', { class: 'fine', text: T('w_endedBody', { name: room.name }) }),
-      el('a', { class: 'link', href: appLink(), target: '_blank', rel: 'noopener', text: T('w_getApp') })])]);
+      appLinkEl({ class: 'link', text: T('w_getApp') })])]);
   }
 
   function keepAwake() {
