@@ -567,7 +567,11 @@
     // Off by default, remembered per browser; pointless for listeners who
     // already read the speaker's main language.
     var showOrig = localStorage.getItem('lrShowOrig') === '1';
-    var isSrc = lang === room.srcLang;
+    // In a room where the speaker uses several languages, even main-language
+    // listeners get translated captions (the English parts of a Turkish talk),
+    // so the original can differ for them too.
+    var multi = speakerLangs().length > 1;
+    var isSrc = lang === room.srcLang && !multi;
     var lastCaps = [];
     var origBtn = el('button', { class: 'chip-btn', type: 'button', 'aria-pressed': String(showOrig), text: cap(T('w_original')),
       onclick: function () {
@@ -585,7 +589,7 @@
         var last = i === lastCaps.length - 1;
         lines.appendChild(el('div', { class: 'cap' }, [
           el('p', { class: last ? 'last' : '', dir: 'auto', text: c.text }),
-          showOrig && !isSrc && c.src ? el('p', { class: 'orig' + (last ? ' olast' : ''), dir: 'auto', lang: srcBcp, text: c.src }) : null
+          showOrig && !isSrc && c.src && c.src.trim() !== c.text.trim() ? el('p', { class: 'orig' + (last ? ' olast' : ''), dir: 'auto', lang: srcBcp, text: c.src }) : null
         ]));
       });
       if (scroll || atBottom) lines.scrollTop = lines.scrollHeight;
@@ -605,7 +609,8 @@
     unsubs.push(sesRef.collection('captions').orderBy('seq', 'desc').limit(30).onSnapshot(function (snap) {
       var caps = snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return a.seq - b.seq; });
       var shown = caps.map(function (c) {
-        return { seq: c.seq, src: c.src || '', text: lang === room.srcLang ? c.src : (c.tr && c.tr[lang]) || '' };
+        var tr = c.tr && c.tr[lang];
+        return { seq: c.seq, src: c.src || '', text: lang === room.srcLang ? (multi && tr) || c.src : tr || '' };
       }).filter(function (c) { return c.text; });
       if (!shown.length) return;
       lastCaps = shown;
