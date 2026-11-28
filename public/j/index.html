@@ -143,6 +143,16 @@
     var c = BCP[code] || code;
     try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(c) || code; } catch (e) { return code; }
   }
+  // A language's name in the DEVICE's language ("İspanyolca" on a Turkish
+  // phone), from the browser; falls back to English, then the code.
+  var localNamer = null;
+  function local(code) {
+    var c = BCP[code] || code;
+    try {
+      localNamer = localNamer || new Intl.DisplayNames([BCP[UI_LANG] || UI_LANG, 'en'], { type: 'language' });
+      return localNamer.of(c) || english(code);
+    } catch (e) { return english(code); }
+  }
   function cap(s) { return s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s; }
 
   // ── Page language = the visitor's browser language (captions are chosen
@@ -363,7 +373,7 @@
 
     var field = el('button', { class: 'lp-field', type: 'button', 'aria-haspopup': 'dialog', onclick: openPicker });
     function renderField() {
-      var n = native(lang), e = english(lang);
+      var n = native(lang), e = local(lang);
       field.replaceChildren(
         el('span', {}, [el('b', { lang: BCP[lang] || lang, text: cap(n) }),
           el('small', { text: lang === room.srcLang ? T('w_original') : (n.toLowerCase() !== e.toLowerCase() ? e : '') })]),
@@ -374,7 +384,7 @@
 
     // Full-screen picker: search, Suggested (with why), All languages.
     function openPicker() {
-      var sorted = offered.slice().sort(function (a, b) { return english(a).localeCompare(english(b)); });
+      var sorted = offered.slice().sort(function (a, b) { return local(a).localeCompare(local(b), BCP[UI_LANG] || UI_LANG); });
       var suggested = phoneLangs.concat(popular, speakerLangs())
         .filter(function (c, i, arr) { return offered.indexOf(c) >= 0 && arr.indexOf(c) === i; })
         .slice(0, 5);
@@ -386,7 +396,7 @@
       }
       var list = el('div', { class: 'sheet-list', role: 'listbox', 'aria-label': T('w_yourLang') });
       function row(c, tag) {
-        var n = native(c), e = english(c);
+        var n = native(c), e = local(c);
         var sub = tag || (n.toLowerCase() !== e.toLowerCase() ? e : '');
         return el('button', { class: 'row', type: 'button', role: 'option', 'aria-pressed': String(c === lang), lang: BCP[c] || c,
           onclick: function () { lang = c; renderField(); close(); } },
@@ -394,10 +404,10 @@
       }
       function render(filter) {
         list.replaceChildren();
-        var f = (filter || '').trim().toLowerCase();
+        var f = (filter || '').trim().toLocaleLowerCase();
         if (f) {
           sorted.filter(function (c) {
-            return native(c).toLowerCase().indexOf(f) >= 0 || english(c).toLowerCase().indexOf(f) >= 0;
+            return [native(c), local(c), english(c)].some(function (x) { return x.toLocaleLowerCase().indexOf(f) >= 0; });
           }).forEach(function (c) { list.appendChild(row(c, why(c))); });
           return;
         }
