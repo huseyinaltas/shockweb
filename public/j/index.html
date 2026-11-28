@@ -75,6 +75,15 @@
            scroll-behavior: smooth; }
   .lines p { margin: 0; font-size: var(--fs, 22px); line-height: 1.45; color: #8E8AA3; }
   .lines p.last { color: #fff; font-weight: 500; font-size: calc(var(--fs, 22px) + 4px); }
+  /* one caption = translation + (optional) original line under it */
+  .lines .cap { display: flex; flex-direction: column; gap: 4px; }
+  .lines p.orig { font-size: calc(var(--fs, 22px) * 0.7); line-height: 1.4; color: #6E6A85; font-weight: 400; }
+  .lines p.orig.olast { color: #B3AFC6; font-size: calc(var(--fs, 22px) * 0.75); }
+  .chip-btn { height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #332F45; background: #1A1826;
+    color: #C9C6D6; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chip-btn[aria-pressed="true"] { border-color: #A78BFA; color: #C4B5FD; background: #241F38; }
+  .cap-top > div:first-child { min-width: 0; }
+  .cap-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lines .wait { color: #9B98AD; font-size: 16px; text-align: center; margin: auto; }
   .cap-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px;
               border-top: 1px solid #332F45; padding-top: 12px; font-size: 12px; color: #9B98AD; }
@@ -421,10 +430,37 @@
     var ear = el('button', { class: 'icon-btn', type: 'button', 'aria-label': T('w_hearVoice'), 'aria-pressed': String(listen),
       onclick: function () { listen = !listen; ear.setAttribute('aria-pressed', String(listen)); if (!listen && 'speechSynthesis' in window) speechSynthesis.cancel(); else unlockSpeech(); } },
       [svgEar()]);
+    // "Original": show what the speaker actually said under each caption.
+    // Off by default, remembered per browser; pointless for listeners who
+    // already read the speaker's main language.
+    var showOrig = localStorage.getItem('lrShowOrig') === '1';
+    var isSrc = lang === room.srcLang;
+    var lastCaps = [];
+    var origBtn = el('button', { class: 'chip-btn', type: 'button', 'aria-pressed': String(showOrig), text: cap(T('w_original')),
+      onclick: function () {
+        showOrig = !showOrig;
+        try { localStorage.setItem('lrShowOrig', showOrig ? '1' : '0'); } catch (e) {}
+        origBtn.setAttribute('aria-pressed', String(showOrig));
+        render(false);
+      } });
+    var srcBcp = BCP[room.srcLang] || room.srcLang;
+    function render(scroll) {
+      if (!lastCaps.length) return;
+      var atBottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 40;
+      lines.replaceChildren();
+      lastCaps.forEach(function (c, i) {
+        var last = i === lastCaps.length - 1;
+        lines.appendChild(el('div', { class: 'cap' }, [
+          el('p', { class: last ? 'last' : '', dir: 'auto', text: c.text }),
+          showOrig && !isSrc && c.src ? el('p', { class: 'orig' + (last ? ' olast' : ''), dir: 'auto', lang: srcBcp, text: c.src }) : null
+        ]));
+      });
+      if (scroll || atBottom) lines.scrollTop = lines.scrollHeight;
+    }
     var statusEl = el('span', { class: 'status' }, [el('span', { class: 'dot', style: 'background:#FB7185' }), T('w_liveLang', { lang: cap(native(lang)) })]);
     app.className = 'cap-wrap';
     app.replaceChildren(
-      el('div', { class: 'cap-top' }, [el('div', {}, [el('strong', { text: room.name }), statusEl]), el('div', { style: 'display:flex;gap:8px' }, [size, room.audio !== false && 'speechSynthesis' in window ? ear : null])]),
+      el('div', { class: 'cap-top' }, [el('div', {}, [el('strong', { text: room.name }), statusEl]), el('div', { style: 'display:flex;gap:8px' }, [isSrc ? null : origBtn, size, room.audio !== false && 'speechSynthesis' in window ? ear : null])]),
       lines,
       el('div', { class: 'cap-foot' }, [appLinkEl({ text: T('w_translatedBy') }),
         el('button', { class: 'link', type: 'button', text: T('w_changeLang'), onclick: function () { stopFollowing(); pickLanguage(); } })])
@@ -436,12 +472,11 @@
     unsubs.push(sesRef.collection('captions').orderBy('seq', 'desc').limit(30).onSnapshot(function (snap) {
       var caps = snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return a.seq - b.seq; });
       var shown = caps.map(function (c) {
-        return { seq: c.seq, text: lang === room.srcLang ? c.src : (c.tr && c.tr[lang]) || '' };
+        return { seq: c.seq, src: c.src || '', text: lang === room.srcLang ? c.src : (c.tr && c.tr[lang]) || '' };
       }).filter(function (c) { return c.text; });
       if (!shown.length) return;
-      lines.replaceChildren();
-      shown.forEach(function (c, i) { lines.appendChild(el('p', { class: i === shown.length - 1 ? 'last' : '', text: c.text })); });
-      lines.scrollTop = lines.scrollHeight;
+      lastCaps = shown;
+      render(true);
       var last = shown[shown.length - 1];
       if (first) { spoken = last.seq; first = false; } // don't read the backlog aloud
       else shown.forEach(function (c) { say(c.text, c.seq); });
