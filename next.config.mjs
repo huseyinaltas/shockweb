@@ -6,7 +6,9 @@ const nextConfig = {
   // shockdictionary.com/j/CODE, which is what the QR codes point to.
   async rewrites() {
     return [
-      { source: '/j', destination: 'https://product-shock.web.app/j' },
+      // The page file itself: '/j' on Firebase Hosting redirects to '/j/',
+      // which Next.js redirects back to '/j' (trailing slash) — a loop.
+      { source: '/j', destination: 'https://product-shock.web.app/j/index.html' },
       { source: '/j/:code*', destination: 'https://product-shock.web.app/j/:code*' },
       {
         source: '/__/firebase/:path*',
