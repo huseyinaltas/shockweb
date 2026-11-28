@@ -535,18 +535,29 @@
   }
 
   // ── Speech (the phone's own voice; free, offline-capable on most devices) ──
-  var spoken = -1;
+  // spoken = newest caption already read (or skipped); latestSeq = newest on
+  // screen. Turning the voice on starts from the NEXT caption, never the
+  // backlog, and the queue is kept short so the voice stays live.
+  var spoken = -1, latestSeq = -1, queued = 0;
+  var MAX_QUEUE = 2;
   function unlockSpeech() {
     if (!listen || !('speechSynthesis' in window)) return;
     try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
   }
   function say(text, seq) {
-    if (!listen || seq <= spoken || !('speechSynthesis' in window)) return;
-    spoken = seq;
+    if (seq <= spoken || !('speechSynthesis' in window)) return;
+    spoken = seq; // also while muted, so unmuting never replays old captions
+    if (!listen) return;
+    // Fallen behind (fast speaker, slow voice)? Drop the stale queue and read
+    // the newest caption, like a live interpreter would.
+    if (queued >= MAX_QUEUE) { speechSynthesis.cancel(); queued = 0; }
     var u = new SpeechSynthesisUtterance(text);
     u.lang = BCP[lang] || lang;
     var v = speechSynthesis.getVoices().filter(function (x) { return x.lang && x.lang.toLowerCase().indexOf(u.lang.toLowerCase().split('-')[0]) === 0; })[0];
     if (v) u.voice = v;
+    u.onend = u.onerror = function () { queued = Math.max(0, queued - 1); };
+    queued++;
+    if (speechSynthesis.paused) speechSynthesis.resume(); // some browsers stall
     speechSynthesis.speak(u);
   }
 
@@ -561,7 +572,14 @@
     var size = el('button', { class: 'icon-btn', type: 'button', 'aria-label': T('w_textSize'), text: 'Aa', onclick: function () {
       fs = fs >= 30 ? 18 : fs + 4; lines.style.setProperty('--fs', fs + 'px'); } });
     var ear = el('button', { class: 'icon-btn', type: 'button', 'aria-label': T('w_hearVoice'), 'aria-pressed': String(listen),
-      onclick: function () { listen = !listen; ear.setAttribute('aria-pressed', String(listen)); if (!listen && 'speechSynthesis' in window) speechSynthesis.cancel(); else unlockSpeech(); } },
+      onclick: function () {
+        listen = !listen;
+        ear.setAttribute('aria-pressed', String(listen));
+        if (!('speechSynthesis' in window)) return;
+        if (!listen) { speechSynthesis.cancel(); queued = 0; return; }
+        spoken = Math.max(spoken, latestSeq); // start with the NEXT caption
+        unlockSpeech();
+      } },
       [svgEar()]);
     // "Original": show what the speaker actually said under each caption.
     // Off by default, remembered per browser; pointless for listeners who
@@ -616,6 +634,7 @@
       lastCaps = shown;
       render(true);
       var last = shown[shown.length - 1];
+      latestSeq = Math.max(latestSeq, last.seq);
       if (first) { spoken = last.seq; first = false; } // don't read the backlog aloud
       else shown.forEach(function (c) { say(c.text, c.seq); });
     }, function () { /* rules/App Check: keep the page, show nothing new */ }));
