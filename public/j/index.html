@@ -104,12 +104,17 @@
   .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #332F45; background: #1A1826;
               color: #E7E5EE; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
   .icon-btn[aria-pressed="true"] { border-color: #A78BFA; color: #C4B5FD; }
-  .lines { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 8px 0;
-           scroll-behavior: smooth; }
-  .lines p { margin: 0; font-size: var(--fs, 22px); line-height: 1.45; color: #8E8AA3; }
+  /* Room between captions, and a right margin so the scroll bar never sits on the text. */
+  .lines { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 30px;
+           padding: 28px 0 20px; padding-inline-end: 14px; scrollbar-gutter: stable;
+           scroll-behavior: smooth;
+           /* older captions fade out under the top bar instead of being cut */
+           -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 32px);
+           mask-image: linear-gradient(to bottom, transparent 0, #000 32px); }
+  .lines p { margin: 0; font-size: var(--fs, 22px); line-height: 1.5; color: #8E8AA3; }
   .lines p.last { color: #fff; font-weight: 500; font-size: calc(var(--fs, 22px) + 4px); }
   /* one caption = translation + (optional) original line under it */
-  .lines .cap { display: flex; flex-direction: column; gap: 4px; }
+  .lines .cap { display: flex; flex-direction: column; gap: 8px; }
   .lines p.orig { font-size: calc(var(--fs, 22px) * 0.7); line-height: 1.4; color: #6E6A85; font-weight: 400; }
   .lines p.orig.olast { color: #B3AFC6; font-size: calc(var(--fs, 22px) * 0.75); }
   .chip-btn { height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #332F45; background: #1A1826;
